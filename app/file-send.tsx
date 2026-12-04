@@ -53,6 +53,18 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
   const latestFileRef = useRef<WaitingFile | null>(null);
   const isCheckingRef = useRef(false);
 
+  const [commandStatus, setCommandStatus] = useState("");
+  const psQuote = (value: string) => "'" + value.replace(/'/g, "''") + "'";
+  const origin = typeof window === "undefined" ? "https://send.cl1p.xyz" : window.location.origin;
+  const uploadCommand = `$file = Get-Item -LiteralPath 'C:\\Path\\your-file.zip'
+$result = Invoke-RestMethod -Method Put -Uri ${psQuote(`${origin}/api/files/${code}`)} -InFile $file.FullName -ContentType 'application/octet-stream' -Headers @{ 'X-File-Name' = [Uri]::EscapeDataString($file.Name) }
+$result.url`;
+  const downloadCommand = `Invoke-WebRequest -UseBasicParsing -Uri ${psQuote(`${origin}/api/files/${code}/download`)} -OutFile ${psQuote(".\\" + (waitingFile?.fileName || "download"))}`;
+  async function copyCommand(value: string) {
+    try { await navigator.clipboard.writeText(value); setCommandStatus("Command copied."); }
+    catch { setCommandStatus("Select and copy the command manually."); }
+  }
+
   const shareLink = useMemo(() => getShareLink(code), [code]);
 
   function sameWaitingFile(first: WaitingFile | null, second: WaitingFile | null) {
@@ -214,11 +226,11 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-cyan-300/20 bg-[#0d1a29] px-4 py-3 shadow-2xl shadow-black/20">
           <a href="/" className="flex items-center gap-3">
             <div className="grid h-12 w-12 place-items-center rounded-lg border border-cyan-200/70 bg-cyan-400/15 text-sm font-black tracking-[.08em] text-white shadow-inner shadow-cyan-300/10">
-              CTS
+              FILE
             </div>
             <div>
-              <p className="text-lg font-black leading-tight text-white">Clear Technology Solutions</p>
-              <p className="text-sm font-medium text-cyan-100/80">Clear Send</p>
+              <p className="text-lg font-black leading-tight text-white">File Share</p>
+              <p className="text-sm font-medium text-cyan-100/80">File Share</p>
             </div>
           </a>
           <button
@@ -232,9 +244,9 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
 
         <section className="grid flex-1 gap-5 lg:grid-cols-[360px_1fr]">
           <aside className="rounded-lg border border-white/10 bg-white/[.05] p-5 shadow-2xl shadow-black/25">
-            <h1 className="text-3xl font-black tracking-tight">Clear Send</h1>
+            <h1 className="text-3xl font-black tracking-tight">File Share</h1>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              A simple Clear Technology Solutions file handoff. Upload one file, send the link, and it disappears after 2 downloads or 24 hours.
+              Upload one file, send the link, and it disappears after 2 downloads or 24 hours.
             </p>
 
             <form onSubmit={openCode} className="mt-6 space-y-3">
@@ -353,6 +365,18 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
                 )}
               </div>
             </div>
+            <section className="mx-5 mb-5 rounded-lg border border-white/10 bg-slate-950/45 p-4">
+              <h2 className="font-bold text-cyan-200">PowerShell</h2>
+              <p className="mt-2 text-sm text-slate-300">Built into Windows. Replace the upload file path with your file. Uploading replaces the file at this code; downloading uses one of its two downloads.</p>
+              <p className="mt-2 text-sm text-slate-400">Single-request uploads are limited by your Cloudflare plan (100 MB on Free/Pro), even though the app permits 500 MB.</p>
+              {[["Upload with PowerShell", uploadCommand], ["Download with PowerShell", downloadCommand]].map(([label, command]) => (
+                <div key={label} className="mt-4">
+                  <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">{label}</h3><button type="button" onClick={() => void copyCommand(command)} className="rounded border border-white/20 px-3 py-1 text-sm">Copy</button></div>
+                  <pre className="mt-2 overflow-x-auto rounded bg-black/30 p-3 text-xs text-slate-200"><code>{command}</code></pre>
+                </div>
+              ))}
+              <p aria-live="polite" className="mt-2 text-sm text-cyan-200">{commandStatus}</p>
+            </section>
           </section>
         </section>
       </div>

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Clear Send | Clear Technology Solutions",
-  description: "Temporary file handoffs from Clear Technology Solutions.",
+  title: "File Share",
+  description: "Temporary file sharing.",
   other: {
     "codex-preview": "development",
   },

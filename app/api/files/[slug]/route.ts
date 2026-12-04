@@ -160,7 +160,7 @@ export async function PUT(
         },
       });
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, url: new URL(`/${slug}`, request.url).href, expiresAt: expiresAt.toISOString(), downloadsRemaining: DOWNLOADS_ALLOWED });
   } catch (error) {
     return Response.json({ error: routeError(error) }, { status: 500 });
   }

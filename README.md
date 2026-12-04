@@ -1,6 +1,6 @@
-# Clear Send
+# File Share
 
-Temporary file sharing for Clear Technology Solutions.
+Temporary file sharing. See POWERSHELL.md for upload/download commands and deployment instructions.
 
 A small Cloudflare Worker app that stores one temporary file per URL code.
 
