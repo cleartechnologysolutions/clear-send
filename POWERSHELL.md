@@ -29,3 +29,9 @@ The app allows 500 MB, but this version uploads in one HTTP request. Cloudflare 
 Replace the app source in your existing Git repository and deploy with the same build/deploy settings. Keep your existing database ID, DB binding, BUCKET binding and R2 bucket. In particular preserve any production edits you made to vite.config.ts / wrangler.json or existing CLEAR_SEND_DB_ID, CLEAR_SEND_DB_NAME and CLEAR_SEND_BUCKET_NAME environment settings. This package's default database ID is a template, not a new production database.
 
 No SQL migration, new database, or new bucket is required. No existing file records are intentionally removed by this update. The updated code must be deployed before the new /api/upload endpoint or returned URL field is available.
+
+## Linux / Bash
+
+Each share page now has a Linux / Bash selector beside PowerShell, with separate Copy buttons for upload and download. It uses Bash and curl (install curl from your Linux distribution if it is missing). Replace `/path/to/your-file.zip` in the upload command. Filename encoding is included, so spaces, Unicode and percent signs work. The upload returns JSON containing the browser share URL. The download command saves to the current directory using the uploaded filename. A local file of the same name may be overwritten.
+
+The same expiration, download count and Cloudflare request-size limits apply. Uploading to an existing code replaces its current file. No database migration or additional Cloudflare binding is needed for Bash support.
