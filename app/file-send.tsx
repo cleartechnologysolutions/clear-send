@@ -2,6 +2,8 @@
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { bashCommands } from "../lib/bash-commands.mjs";
+
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
 type WaitingFile = {
@@ -53,6 +55,7 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
   const latestFileRef = useRef<WaitingFile | null>(null);
   const isCheckingRef = useRef(false);
 
+  const [shell, setShell] = useState<"PowerShell" | "Bash">("PowerShell");
   const [commandStatus, setCommandStatus] = useState("");
   const psQuote = (value: string) => "'" + value.replace(/'/g, "''") + "'";
   const origin = typeof window === "undefined" ? "https://send.cl1p.xyz" : window.location.origin;
@@ -60,6 +63,7 @@ export function FileSend({ initialSlug = "" }: { initialSlug?: string }) {
 $result = Invoke-RestMethod -Method Put -Uri ${psQuote(`${origin}/api/files/${code}`)} -InFile $file.FullName -ContentType 'application/octet-stream' -Headers @{ 'X-File-Name' = [Uri]::EscapeDataString($file.Name) }
 $result.url`;
   const downloadCommand = `Invoke-WebRequest -UseBasicParsing -Uri ${psQuote(`${origin}/api/files/${code}/download`)} -OutFile ${psQuote(".\\" + (waitingFile?.fileName || "download"))}`;
+  const bash = bashCommands(origin, code, waitingFile?.fileName || "download");
   async function copyCommand(value: string) {
     try { await navigator.clipboard.writeText(value); setCommandStatus("Command copied."); }
     catch { setCommandStatus("Select and copy the command manually."); }
@@ -221,9 +225,9 @@ $result.url`;
   }
 
   return (
-    <main className="min-h-screen bg-[#07111d] px-4 py-5 text-slate-50 sm:px-6 lg:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-7xl flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-cyan-300/20 bg-[#0d1a29] px-4 py-3 shadow-2xl shadow-black/20">
+    <main className="min-h-dvh bg-[#07111d] px-3 py-3 lg:h-dvh lg:overflow-hidden text-slate-50 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[1600px] flex-col gap-3 lg:h-full lg:min-h-0">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-4 rounded-lg border border-cyan-300/20 bg-[#0d1a29] px-4 py-3 shadow-2xl shadow-black/20">
           <a href="/" className="flex items-center gap-3">
             <div className="grid h-12 w-12 place-items-center rounded-lg border border-cyan-200/70 bg-cyan-400/15 text-sm font-black tracking-[.08em] text-white shadow-inner shadow-cyan-300/10">
               FILE
@@ -242,8 +246,8 @@ $result.url`;
           </button>
         </header>
 
-        <section className="grid flex-1 gap-5 lg:grid-cols-[360px_1fr]">
-          <aside className="rounded-lg border border-white/10 bg-white/[.05] p-5 shadow-2xl shadow-black/25">
+        <section className="grid min-h-0 min-w-0 flex-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <aside className="min-w-0 rounded-lg border border-white/10 bg-white/[.05] p-4 shadow-2xl shadow-black/25 lg:overflow-y-auto">
             <h1 className="text-3xl font-black tracking-tight">File Share</h1>
             <p className="mt-3 text-sm leading-6 text-slate-300">
               Upload one file, send the link, and it disappears after 2 downloads or 24 hours.
@@ -286,7 +290,7 @@ $result.url`;
             </p>
           </aside>
 
-          <section className="rounded-lg border border-white/10 bg-white/[.05] shadow-2xl shadow-black/25">
+          <section className="min-h-0 min-w-0 rounded-lg border border-white/10 bg-white/[.05] shadow-2xl shadow-black/25 lg:overflow-y-auto">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-4">
               <div>
                 <p className="font-mono text-sm font-bold uppercase tracking-[.14em] text-cyan-200">
@@ -304,8 +308,8 @@ $result.url`;
               </button>
             </div>
 
-            <div className="grid gap-5 p-5 lg:grid-cols-2">
-              <div className="rounded-lg border border-white/10 bg-slate-950/45 p-4">
+            <div className="grid min-w-0 gap-3 p-4 xl:grid-cols-2">
+              <div className="min-w-0 rounded-lg border border-white/10 bg-slate-950/45 p-4">
                 <p className="text-sm font-bold uppercase tracking-[.14em] text-cyan-200">Upload</p>
                 <input
                   ref={fileInputRef}
@@ -337,7 +341,7 @@ $result.url`;
                 </button>
               </div>
 
-              <div className="rounded-lg border border-white/10 bg-slate-950/45 p-4">
+              <div className="min-w-0 rounded-lg border border-white/10 bg-slate-950/45 p-4">
                 <p className="text-sm font-bold uppercase tracking-[.14em] text-cyan-200">Download</p>
                 {waitingFile ? (
                   <div className="mt-4">
@@ -365,14 +369,19 @@ $result.url`;
                 )}
               </div>
             </div>
-            <section className="mx-5 mb-5 rounded-lg border border-white/10 bg-slate-950/45 p-4">
-              <h2 className="font-bold text-cyan-200">PowerShell</h2>
-              <p className="mt-2 text-sm text-slate-300">Built into Windows. Replace the upload file path with your file. Uploading replaces the file at this code; downloading uses one of its two downloads.</p>
+            <section className="mx-4 mb-4 min-w-0 rounded-lg border border-white/10 bg-slate-950/45 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-bold text-cyan-200">Command line</h2>
+                <div className="flex gap-2" aria-label="Command language">
+                  {(["PowerShell", "Bash"] as const).map(value => <button key={value} type="button" aria-pressed={shell === value} onClick={() => { setShell(value); setCommandStatus(""); }} className={`rounded border px-3 py-2 text-sm font-bold ${shell === value ? "border-cyan-300 bg-cyan-300 text-slate-950" : "border-white/20 text-slate-200"}`}>{value === "Bash" ? "Linux / Bash" : value}</button>)}
+                </div>
+              </div>
+              <p className="mt-2 text-sm text-slate-300">{shell === "PowerShell" ? "Built into Windows." : "Uses Bash and curl. No custom command or app to install; curl must be available."} Replace the upload file path with your file. Uploading replaces the file at this code; downloading uses one of its two downloads.</p>
               <p className="mt-2 text-sm text-slate-400">Single-request uploads are limited by your Cloudflare plan (100 MB on Free/Pro), even though the app permits 500 MB.</p>
-              {[["Upload with PowerShell", uploadCommand], ["Download with PowerShell", downloadCommand]].map(([label, command]) => (
+              {[[`Upload with ${shell}`, shell === "Bash" ? bash.upload : uploadCommand], [`Download with ${shell}`, shell === "Bash" ? bash.download : downloadCommand]].map(([label, command]) => (
                 <div key={label} className="mt-4">
                   <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">{label}</h3><button type="button" onClick={() => void copyCommand(command)} className="rounded border border-white/20 px-3 py-1 text-sm">Copy</button></div>
-                  <pre className="mt-2 overflow-x-auto rounded bg-black/30 p-3 text-xs text-slate-200"><code>{command}</code></pre>
+                  <pre className="mt-2 max-w-full whitespace-pre-wrap break-all rounded bg-black/30 p-3 text-xs leading-relaxed text-slate-200"><code>{command}</code></pre>
                 </div>
               ))}
               <p aria-live="polite" className="mt-2 text-sm text-cyan-200">{commandStatus}</p>
